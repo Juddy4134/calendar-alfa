@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+
+<meta name="theme-color" content="#0f172a"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Shift Calendar"/>
+
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-192.png">
+
+<title>Shift Calendar</title>
+
+<style>
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  font-family:Arial,sans-serif;
+}
+
+html,
+body{
+  width:100%;
+  overflow-x:hidden;
+  background:#0f172a;
+  color:#fff;
+}
+
+body{
+  padding:12px;
+  min-height:100vh;
+}
+
+.app{
+  width:100%;
+  max-width:720px;
+  margin:0 auto;
+}
+
+.header{
+  text-align:center;
+  margin-bottom:10px;
+}
+
+.title{
+  font-size:20px;
+  font-weight:700;
+}
+
+.nav{
+  display:grid;
+  grid-template-columns:1fr 2fr 1fr;
+  gap:8px;
+  margin-top:10px;
+}
+
+button{
+  background:#1e293b;
+  border:none;
+  color:#fff;
+  padding:10px;
+  border-radius:12px;
+  font-size:14px;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+
+.calendar{
+  width:100%;
+  overflow:hidden;
+  background:#111827;
+  padding:8px;
+  border-radius:16px;
+  margin-top:10px;
+}
+
+.month{
+  text-align:center;
+  font-weight:700;
+  margin-bottom:10px;
+  font-size:18px;
+  text-transform:capitalize;
+}
+
+.grid{
+  display:grid;
+
+  grid-template-columns:repeat(7,minmax(0,1fr));
+
+  gap:4px;
+
+  width:100%;
+
+  overflow:hidden;
+}
+
+.day{
+  min-width:0;
+
+  width:100%;
+
+  aspect-ratio:1/1;
+
+  border-radius:8px;
+
+  padding:3px;
+
+  font-size:10px;
+
+  display:flex;
+
+  flex-direction:column;
+
+  justify-content:space-between;
+
+  overflow:hidden;
+}
+
+.empty{
+  background:transparent;
+}
+
+.work{
+  background:#facc15;
+  color:#000;
+}
+
+.night{
+  background:#3b82f6;
+}
+
+.off{
+  background:#16a34a;
+}
+
+.num{
+  font-weight:700;
+  font-size:12px;
+}
+
+.today{
+  outline:2px solid #fff;
+}
+
+@media (display-mode: standalone){
+  body{
+    padding-top:calc(env(safe-area-inset-top) + 10px);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <div class="header">
+    <div class="title">График смен</div>
+
+    <div class="nav">
+      <button id="prev">◀</button>
+      <button id="today">Сегодня</button>
+      <button id="next">▶</button>
+    </div>
+  </div>
+
+  <div class="calendar">
+    <div class="month" id="month"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+</div>
+
+<script>
+const base = new Date(2026,4,12);
+
+let current = new Date();
+
+const cycle = [
+ {label:"День",class:"work"},
+ {label:"Ночь",class:"night"},
+ {label:"Отдых",class:"off"},
+ {label:"Выходной",class:"off"}
+];
+
+function shift(d){
+ const diff = Math.floor((d-base)/86400000);
+ return cycle[((diff%4)+4)%4];
+}
+
+function isToday(y,m,d){
+ const t = new Date();
+
+ return (
+   t.getFullYear() === y &&
+   t.getMonth() === m &&
+   t.getDate() === d
+ );
+}
+
+function render(){
+
+ const grid=document.getElementById("grid");
+
+ const y=current.getFullYear();
+ const m=current.getMonth();
+
+ document.getElementById("month").innerText =
+ current.toLocaleString("ru",{
+   month:"long",
+   year:"numeric"
+ });
+
+ grid.innerHTML="";
+
+ const first=new Date(y,m,1);
+
+ let start=first.getDay() || 7;
+ start--;
+
+ for(let i=0;i<start;i++){
+  grid.insertAdjacentHTML(
+    "beforeend",
+    "<div class='day empty'></div>"
+  );
+ }
+
+ const last=new Date(y,m+1,0).getDate();
+
+ for(let d=1; d<=last; d++){
+
+  const s=shift(new Date(y,m,d));
+
+  const todayClass =
+    isToday(y,m,d)
+    ? "today"
+    : "";
+
+  grid.insertAdjacentHTML("beforeend",`
+   <div class="day ${s.class} ${todayClass}">
+    <div class="num">${d}</div>
+    <div>${s.label}</div>
+   </div>
+  `);
+ }
+}
+
+document.getElementById("prev").onclick = () => {
+ current.setMonth(current.getMonth()-1);
+ render();
+};
+
+document.getElementById("next").onclick = () => {
+ current.setMonth(current.getMonth()+1);
+ render();
+};
+
+document.getElementById("today").onclick = () => {
+ current = new Date();
+ render();
+};
+
+window.addEventListener("load",render);
+
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("./sw.js");
+}
+</script>
+
+</body>
+</html>
